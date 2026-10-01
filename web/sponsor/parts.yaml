@@ -272,6 +272,28 @@ groups:
               Our first choice and the best value on this page by a wide margin. It arrives with
               encoder motors and the steering servo already in the box, which covers the next two
               lines as well.
+          - name: Team Associated Apex2 Sport A550 Rally Car RTR, LiPo combo (#30126C)
+            price: $329.99
+            url: https://60years.associatedelectrics.com/apex2-sport-a550-rally-car-rtr/
+            note: >-
+              The only option here that arrives driving. A 4WD rally car on a 259 mm wheelbase,
+              with a brushed 550 motor, a Reedy SC500X speed controller, a steering servo, a radio
+              and receiver, a 2S LiPo and a balance charger all in the box, so it covers most of
+              the drive and power lines below as well. The brushed motor is an advantage for us
+              rather than a compromise: it holds a steady walking pace, which is exactly where a
+              sensorless brushless motor stutters. We would gear it down and cap the throttle in
+              firmware.
+          - name: Team Associated Apex2 Sport A550 Rally Car RTR (#30126)
+            price: $199.99
+            url: https://60years.associatedelectrics.com/apex2-sport-a550-rally-car-rtr/
+            knock_on: 75
+            knock_on_why: >-
+              No battery and no charger, so one pack and the charger come off the power lines
+              below instead - about $40 and $35.
+            note: >-
+              The same car as above without the battery and charger, which we would then take
+              from the power lines below. $130 kinder than the combo if the combo is too much
+              to ask.
           - name: Tamiya TT-02R 4x4 chassis kit
             price: $157.50
             url: https://www.towerhobbies.com/product/110-tt-02r-4x4-chassis-kit/TAM47326.html
@@ -326,22 +348,47 @@ groups:
       A battery-powered car that drives itself needs a way for a person to stop it. That is not
       optional, and it is written into our test procedure before the first real drive.
     items:
-      - part: Battery packs and a charger
-        qty: 3 packs, 1 charger
-        options_are: all_needed
-        why: Three packs, so an afternoon of testing does not stop to recharge.
-        spec: 2S 5000 mAh hard-case packs, and a balance charger that handles them.
+      - part: Battery packs
+        qty: 3
+        why: >-
+          The car draws about 6 A while it is driving itself, so a 5000 mAh pack runs it for
+          roughly 40 minutes. Three packs is an hour or two of driving in one session without
+          stopping to wait on the charger.
+        spec: 2S hard-case LiPo, 5000 mAh or thereabouts, in a shorty case if the car takes one.
+        note: >-
+          If a ready-to-run car arrives from the chassis line above, one pack usually comes
+          with it, so this line drops to two.
         state: needed
         options:
           - name: Gens Ace 2S 5000 mAh hard-case
             price: $40-53 each
             url: https://www.buddyrc.com/collections/gens-ace-batteries
             note: Hard-case, which matters on a car whose whole purpose is to learn from crashes.
+          - name: Reedy StockStar 5000 mAh 7.4 V LCG Shorty (#27611)
+            price: $85.99 each
+            url: https://60years.associatedelectrics.com/parts/reedy/batteries/
+            note: >-
+              A competition pack, and more than we need on paper, but it is the right chemistry
+              and the right shape for a 1/10 car that takes a shorty case. We would be glad of
+              it.
+
+      - part: Balance charger
+        qty: 1
+        why: Charges the packs above, and charges them safely.
+        spec: A 2S LiPo balance charger. One is enough - we charge one pack while another drives.
+        note: >-
+          Like the packs, a ready-to-run car from the chassis line often includes a charger, in
+          which case this line disappears.
+        state: needed
+        options:
           - name: SkyRC B6Neo balance charger
-            qty: 1
             price: $35
             url: https://www.amazon.com/clp/B0CCT2WGNS
             note: One charger covers all three packs.
+          - name: Reedy 324-S Compact Balance Charger (#27201)
+            price: $42.99
+            url: https://60years.associatedelectrics.com/parts/reedy/chargers/
+            note: Does the same job. 3 A, which fills a 5000 mAh pack in about an hour and a half.
 
       - part: 5 V regulator, 5 A
         qty: 1

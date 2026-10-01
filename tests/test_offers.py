@@ -199,8 +199,13 @@ def test_an_unknown_options_mode_is_a_hard_error():
 
 
 def test_the_real_parts_file_costs_out_without_guessing_a_kit():
-    """Every line prices, and the two composite lines are marked as kits - otherwise the
-    plan quietly reports the cheapest component as the cost of the whole line."""
+    """Every line prices, and the one composite line is marked as a kit - otherwise the
+    plan quietly reports the cheapest component as the cost of the whole line.
+
+    The packs and the charger used to be one kit line. They were split because an offer
+    badges an option, so a charger offer sitting under a line called "Battery packs and a
+    charger" claimed the packs too.
+    """
     table = plan_text(REAL, TODAY)
     assert "No priced option:" not in table
     kits = [
@@ -209,10 +214,7 @@ def test_the_real_parts_file_costs_out_without_guessing_a_kit():
         for i in g["items"]
         if options_mode(i) == "all_needed"
     ]
-    assert sorted(kits) == [
-        "Battery packs and a charger",
-        "Radio transmitter, receiver and a hard kill switch",
-    ]
+    assert sorted(kits) == ["Radio transmitter, receiver and a hard kill switch"]
     for group in REAL["groups"]:
         for item in group["items"]:
             assert item_plan(item, TODAY)[0], f"{item['part']} has no priced path"
