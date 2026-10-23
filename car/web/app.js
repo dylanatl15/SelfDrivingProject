@@ -68,7 +68,7 @@ function render() {
   drawOverlay($('overlay'), online ? st : null, video.rotate180);
   drawFan($('fan'), online ? st : null);
   renderStats($('stats'), online ? st : null, { rtt: link.rtt, age: videoAgeMs, fps: video.fps, format: video.format });
-  if (!lastFrameUs) $('nosignal').textContent = session.online ? 'Waiting for video…' : 'Car offline';
+  if (!lastFrameUs) $('nosignal').textContent = !session.online ? 'Car offline' : (!loggedIn() && !session.public) ? 'Log in to watch the video' : 'Waiting for video…';
 }
 
 // --- buttons ---------------------------------------------------------------------------------
