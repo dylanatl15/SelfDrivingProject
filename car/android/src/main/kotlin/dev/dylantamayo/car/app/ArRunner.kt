@@ -129,7 +129,7 @@ class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.
         val cam = frame.camera
         val ts = cam.trackingState
         status.set(ArStatus(ts.name, cam.trackingFailureReason.name, frames, depthFrames, cpuSize, status.get().msg))
-        if (ts != TrackingState.TRACKING) return
+        if (ts != TrackingState.TRACKING) { latestPose = latestPose?.copy(tracking = false); return }
         val p = cam.pose
         val q = p.rotationQuaternion
         val pose = ArPose(p.tx().toDouble(), p.ty().toDouble(), p.tz().toDouble(), q[0].toDouble(), q[1].toDouble(), q[2].toDouble(), q[3].toDouble())

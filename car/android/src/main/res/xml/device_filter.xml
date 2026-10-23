@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Silicon Labs CP210x, the UART bridge on the HiLetgo ESP32-DevKitC-32. -->
+    <usb-device vendor-id="4292" product-id="60000" />
+</resources>

@@ -76,6 +76,9 @@ class PhoneController(val bundle: ModelBundle, private val policy: Policy?) {
         private set
     private var sentSteer = 0.0
     private var sentThrottle = 0.0
+    /** The fractions of full lock and throttle the last `$C` carried. */
+    val lastSteer get() = sentSteer
+    val lastThrottle get() = sentThrottle
 
     private var unstick = Unstick(bundle.shield, bundle.dt)
     private var tracked = Triple(0.0, 0.0, 0.0)
