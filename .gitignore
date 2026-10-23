@@ -39,4 +39,5 @@ car/.gradle/
 car/**/build/
 car/local.properties
 car/.kotlin/
+!car/**/models/
 !car/**/*.onnx

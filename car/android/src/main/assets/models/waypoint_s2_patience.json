@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "onnx": "waypoint_s2_patience.onnx",
+  "obs_size": 120,
+  "dt": 0.0333,
+  "obs": {
+    "n_depth": 8,
+    "n_ultrasonic": 4,
+    "frame_stack": 4,
+    "per_frame": 17,
+    "norm_depth_max": 5.0,
+    "norm_ultra_max": 4.0,
+    "norm_speed_max": 1.5,
+    "norm_steer_max": 0.4887,
+    "memory_sectors": 24,
+    "memory_seconds": 3.0,
+    "norm_memory_max": 5.0,
+    "goal_block": true,
+    "norm_goal_max": 15.0,
+    "goal_patience": true,
+    "norm_patience_max": 10.0,
+    "patience_gain": 0.25
+  },
+  "depth": {
+    "fov_rad": 1.2042771838760873,
+    "n_buckets": 8,
+    "max_range": 5.0,
+    "min_range": 0.15,
+    "mount_forward": 0.18,
+    "speed_ref": 0.3
+  },
+  "ultrasonic": {
+    "names": [
+      "front",
+      "left",
+      "right",
+      "back"
+    ],
+    "max_range": 4.0,
+    "mounts": [
+      [
+        0.18,
+        0.0
+      ],
+      [
+        0.0,
+        0.1
+      ],
+      [
+        0.0,
+        -0.1
+      ],
+      [
+        -0.18,
+        0.0
+      ]
+    ],
+    "angles_rad": [
+      0.0,
+      1.5707963267948966,
+      -1.5707963267948966,
+      3.141592653589793
+    ]
+  },
+  "car": {
+    "max_steer_rad": 0.4886921905584123,
+    "max_speed_fwd": 1.5,
+    "max_speed_rev": 0.6
+  },
+  "shield": {
+    "enabled": true,
+    "margin": 0.12,
+    "horizon": 0.45,
+    "floor": 0.05,
+    "brake": 0.3,
+    "slack": 0.05,
+    "unstick_after": 1.0,
+    "unstick_for": 1.0,
+    "unstick_throttle": 0.5,
+    "unstick_speed": 0.1
+  },
+  "goal": {
+    "radius": 0.5
+  }
+}
