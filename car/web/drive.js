@@ -34,6 +34,9 @@ export class Driver {
     const p = this.readPad();
     const usingPad = p && p.any && !this.active;
     const steer = usingPad ? p.steer : this.steer, throttle = usingPad ? p.throttle : this.throttle;
+    // A second open page must not overwrite a driving page with idle zeros: an unfocused page
+    // only speaks while its own stick is in use.
+    if (!this.active && !usingPad && !document.hasFocus()) return;
     this.link.send('drive', { seq: ++this.seq, steer, throttle });
   }
 }
