@@ -5,6 +5,58 @@ package dev.dylantamayo.car.core
  * and null. The core stays free of dependencies so it runs unchanged on the phone and the hub.
  */
 object Json {
+    /** Writes Map, List, String, Boolean, null and numbers (whole doubles without a fraction). */
+    fun stringify(v: Any?): String = StringBuilder().also { write(it, v) }.toString()
+
+    private fun write(b: StringBuilder, v: Any?) {
+        when (v) {
+            null -> b.append("null")
+            is Boolean -> b.append(v)
+            is Int, is Long -> b.append(v)
+            is Number -> {
+                val d = v.toDouble()
+                require(d.isFinite()) { "non-finite number" }
+                if (d == Math.rint(d) && Math.abs(d) < 1e15) b.append(d.toLong()) else b.append(d)
+            }
+            is String -> quote(b, v)
+            is Map<*, *> -> {
+                b.append('{')
+                var first = true
+                for ((k, x) in v) {
+                    if (!first) b.append(',')
+                    first = false
+                    quote(b, k as String); b.append(':'); write(b, x)
+                }
+                b.append('}')
+            }
+            is Iterable<*> -> {
+                b.append('[')
+                var first = true
+                for (x in v) { if (!first) b.append(','); first = false; write(b, x) }
+                b.append(']')
+            }
+            is DoubleArray -> write(b, v.toList())
+            is FloatArray -> write(b, v.map { it.toDouble() })
+            is IntArray -> write(b, v.toList())
+            is BooleanArray -> write(b, v.toList())
+            else -> error("cannot write ${v::class}")
+        }
+    }
+
+    private fun quote(b: StringBuilder, s: String) {
+        b.append('"')
+        for (c in s) when {
+            c == '"' -> b.append("\\\"")
+            c == '\\' -> b.append("\\\\")
+            c == '\n' -> b.append("\\n")
+            c == '\r' -> b.append("\\r")
+            c == '\t' -> b.append("\\t")
+            c < ' ' -> b.append(String.format("\\u%04x", c.code))
+            else -> b.append(c)
+        }
+        b.append('"')
+    }
+
     fun parse(text: String): Any? {
         val p = Parser(text)
         val v = p.value()

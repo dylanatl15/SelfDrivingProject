@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Car</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span id="mode" class="badge">OFFLINE</span>
+  <span id="source" class="dim"></span>
+  <span id="shield" class="badge hidden"></span>
+  <span class="grow"></span>
+  <span id="link" class="dim"></span>
+  <button id="stop" class="stop" title="Stop the car (Space)">STOP</button>
+  <button id="account">Log in</button>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="video" width="640" height="360"></canvas>
+    <canvas id="overlay" width="640" height="360"></canvas>
+    <div id="nosignal">No video</div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <canvas id="fan" width="320" height="170"></canvas>
+    </div>
+    <div class="panel">
+      <canvas id="map" width="320" height="260"></canvas>
+      <div class="dim small">Click the map to queue a goal (driver).</div>
+    </div>
+    <div class="panel stats" id="stats"></div>
+    <div class="panel driver hidden" id="controls">
+      <div class="row">
+        <button id="take">Take control</button>
+        <button data-mode="MANUAL">Manual</button>
+        <button data-mode="AUTO">Auto</button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="assist"> Shield assist</label>
+        <label><input type="checkbox" id="pub"> Public video</label>
+        <button id="clear">Clear goals</button>
+      </div>
+      <div id="joy" class="joy"><div id="knob"></div></div>
+      <div class="dim small">Joystick or gamepad drives. Tap the video to queue a goal.</div>
+    </div>
+    <div class="panel"><div id="events" class="small"></div></div>
+  </aside>
+</main>
+
+<dialog id="login">
+  <form method="dialog" id="loginForm">
+    <h2>Log in</h2>
+    <input id="user" autocomplete="username" placeholder="User" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+    <div id="loginError" class="error"></div>
+    <div class="row"><button type="submit">Log in</button><button type="button" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
