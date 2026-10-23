@@ -38,7 +38,10 @@ class DepthSnapshot(
 class ArStatus(val tracking: String, val pauseReason: String, val frames: Int, val depthFrames: Int, val cpuSize: String, val msg: String)
 
 /** Owns the ARCore session and its GL thread (docs/phone-app-plan.md 7.1-7.4). */
-class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.Renderer {
+class ArRunner(
+    private val context: Context, camHeight: Double,
+    hMinBase: Double = 0.04, hMinPerM: Double = 0.03, confMin: Int = 128,
+) : GLSurfaceView.Renderer {
     private var session: Session? = null
     private var texture = 0
     private var viewW = 0
@@ -52,7 +55,7 @@ class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.
     @Volatile private var clockOffsetMs = Double.NaN
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "depth").apply { priority = Thread.NORM_PRIORITY } }
     private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
-    @Volatile var params = DepthParams(camHeight = camHeight)
+    @Volatile var params = DepthParams(camHeight = camHeight, hMinBase = hMinBase, hMinPerM = hMinPerM, confMin = confMin)
     private val bucketizer = DepthBucketizer(params)
 
     val snapshot = AtomicReference<DepthSnapshot?>(null)

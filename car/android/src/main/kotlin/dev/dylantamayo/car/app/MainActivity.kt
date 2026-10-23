@@ -44,7 +44,16 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("car", MODE_PRIVATE)
         if (intent.hasExtra("cam_height")) prefs.edit().putFloat("cam_height", intent.getFloatExtra("cam_height", 0.12f)).apply()
         val camHeight = prefs.getFloat("cam_height", 0.12f).toDouble()
-        val r = ArRunner(this, camHeight)
+        // Depth tunables, set once with `--ef h_min_base 0.02 --ef h_min_per_m 0.02 --ei conf_min 100` and kept.
+        prefs.edit().apply {
+            if (intent.hasExtra("h_min_base")) putFloat("h_min_base", intent.getFloatExtra("h_min_base", 0.04f))
+            if (intent.hasExtra("h_min_per_m")) putFloat("h_min_per_m", intent.getFloatExtra("h_min_per_m", 0.03f))
+            if (intent.hasExtra("conf_min")) putInt("conf_min", intent.getIntExtra("conf_min", 128))
+        }.apply()
+        val r = ArRunner(
+            this, camHeight, prefs.getFloat("h_min_base", 0.04f).toDouble(),
+            prefs.getFloat("h_min_per_m", 0.03f).toDouble(), prefs.getInt("conf_min", 128),
+        )
         runner = r
         gl = GLSurfaceView(this).apply {
             preserveEGLContextOnPause = true
@@ -190,7 +199,7 @@ class MainActivity : Activity() {
             val sb = StringBuilder("car ${CoreInfo.VERSION}  ${st.tracking} (${st.pauseReason})  frames ${st.frames} depth ${st.depthFrames}  cpu ${st.cpuSize}\n")
             if (s != null) {
                 val b = s.buckets
-                sb.append("depth ${s.depthW}x${s.depthH} fov %.1f  valid %d  lag %.0f ms  camH %.2f\n".format(s.fovDeg, s.validPixels, s.clockOffsetMs, r.params.camHeight))
+                sb.append("depth ${s.depthW}x${s.depthH} fov %.1f  valid %d  lag %.0f ms  camH %.3f  floor cut %.3f+%.3f/m  conf>=%d\n".format(s.fovDeg, s.validPixels, s.clockOffsetMs, r.params.camHeight, r.params.hMinBase, r.params.hMinPerM, r.params.confMin))
                 sb.append("bucket(L->R)  ")
                 for (k in 7 downTo 0) sb.append("%5.2f%s ".format(b.ranges[k], if (b.fresh[k]) "*" else " "))
                 sb.append("\npixels        ")
