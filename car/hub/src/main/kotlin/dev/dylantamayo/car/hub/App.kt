@@ -1,9 +1,9 @@
-package dev.dylantamayo.car.server
+package dev.dylantamayo.car.hub
 
 import io.ktor.http.ContentType
 import io.ktor.http.Cookie
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.http.content.staticFiles
+import io.ktor.server.response.respondBytes
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.request.header
@@ -27,13 +27,33 @@ import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 class HubConfig(
-    val webDir: File,
+    val web: WebAssets,
     val users: Users,
     val sessionKey: String,
     val carToken: String,
     /** Behind a TLS-terminating tunnel the cookie must be Secure; plain local runs cannot be. */
     val secureCookie: Boolean = true,
 )
+
+/** Where the web app's files come from: a directory on the hub, the APK's assets on the phone. */
+fun interface WebAssets { fun read(path: String): ByteArray? }
+
+class FileAssets(private val dir: File) : WebAssets {
+    override fun read(path: String): ByteArray? {
+        val f = File(dir, path).canonicalFile
+        return if (f.isFile && f.path.startsWith(dir.canonicalPath + File.separator)) f.readBytes() else null
+    }
+}
+
+private fun contentTypeFor(path: String) = when (path.substringAfterLast('.', "")) {
+    "html" -> ContentType.Text.Html
+    "js", "mjs" -> ContentType.Text.JavaScript
+    "css" -> ContentType.Text.CSS
+    "json" -> ContentType.Application.Json
+    "svg" -> ContentType.Image.SVG
+    "png" -> ContentType.Image.PNG
+    else -> ContentType.Application.OctetStream
+}
 
 private const val COOKIE = "car_session"
 
@@ -53,7 +73,13 @@ fun Application.hubModule(cfg: HubConfig, hub: Hub = Hub()) {
             ?: request.local.remoteHost
 
     routing {
-        staticFiles("/", cfg.webDir) { default("index.html") }
+        get("/{path...}") {
+            val parts = call.parameters.getAll("path").orEmpty()
+            val path = if (parts.isEmpty()) "index.html" else parts.joinToString("/")
+            val bytes = if (".." in parts) null else cfg.web.read(path)
+            if (bytes == null) call.respondText("not found", status = HttpStatusCode.NotFound)
+            else call.respondBytes(bytes, contentTypeFor(path))
+        }
 
         post("/api/login") {
             val ip = call.ip()

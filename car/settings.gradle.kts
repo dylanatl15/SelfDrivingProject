@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "car"
-include(":core", ":android", ":server")
+include(":core", ":android", ":hub", ":server")

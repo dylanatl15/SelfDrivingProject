@@ -1,4 +1,4 @@
-package dev.dylantamayo.car.server
+package dev.dylantamayo.car.hub
 
 import at.favre.lib.crypto.bcrypt.BCrypt
 import dev.dylantamayo.car.core.Json

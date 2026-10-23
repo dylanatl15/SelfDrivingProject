@@ -1,4 +1,4 @@
-package dev.dylantamayo.car.server
+package dev.dylantamayo.car.hub
 
 import dev.dylantamayo.car.core.Json
 import kotlinx.coroutines.channels.Channel

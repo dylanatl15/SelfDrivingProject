@@ -1,4 +1,4 @@
-package dev.dylantamayo.car.server
+package dev.dylantamayo.car.hub
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

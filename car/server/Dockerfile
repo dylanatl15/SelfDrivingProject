@@ -10,6 +10,7 @@ WORKDIR /src/car
 COPY car/gradlew car/settings.gradle.kts car/build.gradle.kts car/gradle.properties ./
 COPY car/gradle gradle
 COPY car/core core
+COPY car/hub hub
 COPY car/server server
 # :android is a settings include; the hub never builds it, so give Gradle an empty stand-in.
 RUN sed -i 's/, ":android"//' settings.gradle.kts \

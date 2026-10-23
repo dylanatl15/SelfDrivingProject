@@ -1,4 +1,4 @@
-package dev.dylantamayo.car.server
+package dev.dylantamayo.car.hub
 
 import dev.dylantamayo.car.core.Json
 import io.ktor.client.plugins.websocket.WebSockets
@@ -25,7 +25,7 @@ import java.nio.file.Files
 class AppTest {
     private val dir = Files.createTempDirectory("hub").toFile().also { it.deleteOnExit() }
     private val cfg = HubConfig(
-        webDir = File(dir, "web").also { it.mkdirs(); File(it, "index.html").writeText("<html>car</html>") },
+        web = FileAssets(File(dir, "web").also { it.mkdirs(); File(it, "index.html").writeText("<html>car</html>"); File(dir, "secret.txt").writeText("x") }),
         users = Users(File(dir, "users.txt")).also { it.add("ann", "correct horse") },
         sessionKey = "s".repeat(40), carToken = "t".repeat(30), secureCookie = false,
     )
@@ -33,6 +33,13 @@ class AppTest {
     @Test fun servesTheWebApp() = testApplication {
         application { hubModule(cfg) }
         assertEquals("<html>car</html>", client.get("/").bodyAsText())
+    }
+
+    @Test fun doesNotServeOutsideTheWebDirectory() = testApplication {
+        application { hubModule(cfg) }
+        assertEquals(HttpStatusCode.NotFound, client.get("/../secret.txt").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/%2e%2e/secret.txt").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/missing.js").status)
     }
 
     @Test fun loginSetsACookieAndMeReadsIt() = testApplication {

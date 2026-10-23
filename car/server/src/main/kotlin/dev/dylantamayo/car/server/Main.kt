@@ -1,5 +1,9 @@
 package dev.dylantamayo.car.server
 
+import dev.dylantamayo.car.hub.FileAssets
+import dev.dylantamayo.car.hub.HubConfig
+import dev.dylantamayo.car.hub.Users
+import dev.dylantamayo.car.hub.hubModule
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import java.io.File
@@ -17,7 +21,7 @@ fun main(args: Array<String>) {
         return
     }
     val cfg = HubConfig(
-        webDir = File(env("WEB_DIR", "web")),
+        web = FileAssets(File(env("WEB_DIR", "web"))),
         users = Users(usersFile),
         sessionKey = env("SESSION_KEY"),
         carToken = env("CAR_TOKEN"),
