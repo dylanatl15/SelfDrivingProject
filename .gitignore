@@ -32,3 +32,11 @@ web/sponsor/offers.local.yaml
 # we are chasing and what we plan to say. None of it is secret from each other and all of
 # it would read badly to the person it is about. Never committed.
 web/sponsor/playbook.local.md
+
+# Phone app (car/): Gradle outputs and per-machine SDK path. Models bundled into the app are
+# checked in on purpose; the build needs them.
+car/.gradle/
+car/**/build/
+car/local.properties
+car/.kotlin/
+!car/**/*.onnx
