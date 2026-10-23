@@ -184,12 +184,13 @@ class ControlLoop(
                 frame = controller.actAuto(obs)
                 steer = controller.lastSteer; thr = controller.lastThrottle
             }
-            mode == Mode.MANUAL && obs != null -> {
+            mode == Mode.MANUAL -> {
                 val src = arbiter.source
                 val st: Double; val th: Double
                 if (src == Source.GAMEPAD) { st = mapper.steer(s); th = mapper.throttle(s) * maxManualThrottle }
                 else { st = webSteer; th = if (arbiter.webThrottleLive(now)) webThrottle * maxManualThrottle else 0.0 }
-                frame = controller.manual(st, th, assist)
+                // Without an observation (no tracking or depth) the shield has nothing fresh to read: drive unassisted.
+                frame = controller.manual(st, th, assist && obs != null)
                 steer = controller.lastSteer; thr = controller.lastThrottle
             }
             else -> {
