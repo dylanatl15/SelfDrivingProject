@@ -40,6 +40,13 @@ class CarBridgeTest {
         assertTrue(q.poll() is Request.WebHeartbeat)
     }
 
+    @Test fun webModeNamesAreUpperCase() {
+        send("lease", "ann", "take" to true)
+        send("mode", "ann", "want" to "MANUAL"); assertTrue(q.poll() is Request.WebManual)
+        send("mode", "ann", "want" to "AUTO"); assertTrue(q.poll() is Request.WebAuto)
+        send("mode", "ann", "want" to "STOPPED"); assertTrue(q.poll() is Request.Stop)
+    }
+
     @Test fun anyLoggedInUserCanStop() {
         send("stop", "bob"); assertTrue(q.poll() is Request.Stop)
     }

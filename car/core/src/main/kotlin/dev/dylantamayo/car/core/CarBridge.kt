@@ -84,7 +84,7 @@ class CarBridge(
             }
             "mode" -> {
                 lease.touch(user!!, now)
-                when (m["want"]) {
+                when ((m["want"] as? String)?.lowercase()) {
                     "manual" -> requests.add(Request.WebManual)
                     "auto" -> requests.add(Request.WebAuto)
                     "stopped" -> requests.add(Request.Stop)
