@@ -66,7 +66,7 @@ class PhoneNet(
     private val prefs = ctx.getSharedPreferences("net", Context.MODE_PRIVATE)
     private val local = Link()
     private val remote = Link()
-    private val hub = Hub()
+    private val hub = Hub(publicVideo = true)
     private val lock = Any()
     private var server: EmbeddedServer<*, *>? = null
 

@@ -1,6 +1,7 @@
 package dev.dylantamayo.car.server
 
 import dev.dylantamayo.car.hub.FileAssets
+import dev.dylantamayo.car.hub.Hub
 import dev.dylantamayo.car.hub.HubConfig
 import dev.dylantamayo.car.hub.Users
 import dev.dylantamayo.car.hub.hubModule
@@ -29,5 +30,5 @@ fun main(args: Array<String>) {
     )
     require(cfg.sessionKey.length >= 32) { "SESSION_KEY needs at least 32 characters" }
     require(cfg.carToken.length >= 24) { "CAR_TOKEN needs at least 24 characters" }
-    embeddedServer(Netty, port = env("PORT", "8081").toInt(), host = "0.0.0.0") { hubModule(cfg) }.start(wait = true)
+    embeddedServer(Netty, port = env("PORT", "8081").toInt(), host = "0.0.0.0") { hubModule(cfg, Hub(publicVideo = env("PUBLIC_VIDEO", "true") == "true")) }.start(wait = true)
 }

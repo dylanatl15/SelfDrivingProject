@@ -24,14 +24,14 @@ class Viewer(val id: Int, val user: String?, queue: Int = 64) {
  * Fan-out between the one car and its viewers. The phone is the authority on modes and the
  * lease; the hub authenticates, tags, filters by [Carlink.vet], and drops video for slow viewers.
  */
-class Hub(private val maxViewers: Int = 50) {
+class Hub(private val maxViewers: Int = 50, publicVideo: Boolean = false) {
     private val viewers = LinkedHashSet<Viewer>()
     private var nextId = 1
     private var car: Channel<String>? = null
     private var hello: String? = null
     private var state: String? = null
     private var driver: String? = null
-    private var public = false
+    private var public = publicVideo
     private var wanted = ""
 
     /** The text frames bound for the phone; null when it is not connected. */

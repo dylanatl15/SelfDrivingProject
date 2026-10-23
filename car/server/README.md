@@ -9,7 +9,7 @@ docker run --rm -it -v carhub_data:/data --entrypoint /app/bin/server carhub add
 ```
 
 Environment: `SESSION_KEY` (>= 32 chars), `CAR_TOKEN` (>= 24 chars, also entered in the phone's
-settings), optional `SECURE_COOKIE` (default `true`; set `false` only for plain-HTTP local runs),
+settings), optional `SECURE_COOKIE` (default `true`; set `false` only for plain-HTTP local runs), `PUBLIC_VIDEO` (default `true`: logged-out viewers see video, only logged-in users get controls; a driver can switch it off from the page)
 `PORT` (8081), `USERS_FILE` (`/data/users.txt`), `WEB_DIR` (`/web`). Secrets live in the compose
 `.env`, never in this repo.
 
