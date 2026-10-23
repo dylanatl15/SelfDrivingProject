@@ -16,9 +16,20 @@ const link = new Link(onMessage, (buf) => video.handle(buf), (up) => {
   if (!up) { st = null; render(); }
 });
 link.format = video.format;
-const map = new MiniMap($('map'), (floor) => isDriver() && link.send('goal', { floor }));
+const map = new MiniMap($('map'), (floor) => canCommand() && link.send('goal', { floor }));
 const driver = new Driver($('joy'), $('knob'), link);
 
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2500);
+}
+// Goals need a logged-in driver; say what is missing instead of ignoring the tap.
+function canCommand() {
+  if (!loggedIn()) { toast('Log in to queue goals'); return false; }
+  if (!isDriver()) { toast('Press "Take control" first'); return false; }
+  return true;
+}
 const isDriver = () => !!me && st && st.driver === me;
 const loggedIn = () => !!me;
 
@@ -65,6 +76,8 @@ function render() {
   $('clear').disabled = !isDriver(); $('assist').disabled = !isDriver(); $('pub').disabled = !isDriver();
   if (online) { $('assist').checked = !!st.assist; $('pub').checked = !!session.public; }
   driver.enabled = isDriver() && online && st.mode === 'MANUAL';
+  $('joy').classList.toggle('off', !driver.enabled);
+  $('joyHint').textContent = !isDriver() ? 'Take control to drive.' : st && st.mode !== 'MANUAL' ? 'Switch to Manual to use the stick: up/down is throttle, left/right steers.' : 'Stick up/down: throttle. Left/right: steering. A gamepad works too.';
   drawOverlay($('overlay'), online ? st : null, video.rotate180);
   drawFan($('fan'), online ? st : null);
   renderStats($('stats'), online ? st : null, { rtt: link.rtt, age: videoAgeMs, fps: video.fps, format: video.format });
@@ -81,7 +94,7 @@ $('assist').onchange = (e) => link.send('assist', { shield: e.target.checked });
 $('pub').onchange = (e) => link.send('public', { viewing: e.target.checked });
 $('clear').onclick = () => link.send('goals_clear');
 $('overlay').addEventListener('click', (e) => {
-  if (!isDriver() || lastFrameUs == null) return;
+  if (lastFrameUs == null || !canCommand()) return;
   const r = e.target.getBoundingClientRect();
   let u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
   if (video.rotate180) { u = 1 - u; v = 1 - v; }

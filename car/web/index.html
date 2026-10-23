@@ -22,7 +22,9 @@
     <canvas id="video" width="640" height="360"></canvas>
     <canvas id="overlay" width="640" height="360"></canvas>
     <div id="nosignal">No video</div>
+    <div id="toast" class="hidden"></div>
   </section>
+  <div class="dim small legend" id="legend">Bottom bar: steering, blue = sent, green tick = what the model wants. Right bar: throttle, green forward, orange reverse.</div>
 
   <aside>
     <div class="panel">
@@ -30,22 +32,22 @@
     </div>
     <div class="panel">
       <canvas id="map" width="320" height="260"></canvas>
-      <div class="dim small">Click the map to queue a goal (driver).</div>
+      <div class="dim small">Tap the map or the video to queue a goal (needs control).</div>
     </div>
     <div class="panel stats" id="stats"></div>
     <div class="panel driver hidden" id="controls">
-      <div class="row">
-        <button id="take">Take control</button>
-        <button data-mode="MANUAL">Manual</button>
-        <button data-mode="AUTO">Auto</button>
+      <button id="take" class="wide primary" title="Only one person at a time can command the car. Take control first, then pick a mode.">Take control</button>
+      <div class="seg" role="group" aria-label="Mode">
+        <button data-mode="MANUAL" title="You drive with the joystick or gamepad.">Manual</button>
+        <button data-mode="AUTO" title="The model drives to the queued goals. Needs a goal and someone watching.">Auto</button>
       </div>
-      <div class="row">
-        <label><input type="checkbox" id="assist"> Shield assist</label>
-        <label><input type="checkbox" id="pub"> Public video</label>
+      <div class="row toggles">
+        <label title="Run your manual commands through the same obstacle shield the model uses: it brakes or backs off when something is too close."><input type="checkbox" id="assist"> Shield assist</label>
+        <label title="Let anyone watch the video without logging in."><input type="checkbox" id="pub"> Public video</label>
         <button id="clear">Clear goals</button>
       </div>
       <div id="joy" class="joy"><div id="knob"></div></div>
-      <div class="dim small">Joystick or gamepad drives. Tap the video to queue a goal.</div>
+      <div class="dim small" id="joyHint"></div>
     </div>
     <div class="panel"><div id="events" class="small"></div></div>
   </aside>

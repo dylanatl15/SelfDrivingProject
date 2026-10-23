@@ -20,7 +20,13 @@ button:hover { border-color: var(--accent); }
 button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 button.stop { background: var(--bad); color: #fff; border-color: var(--bad); font-weight: 800; min-width: 96px; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; gap: 10px; }
+  aside { display: contents; }
+  #stage { order: 0; } .legend { order: 1; margin-top: -4px; } #controls { order: 2; } aside > .panel { order: 3; }
+  aside > .panel, #controls { margin-bottom: 0; }
+  button { min-height: 48px; }
+}
 #stage { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #overlay { cursor: crosshair; }
@@ -36,3 +42,12 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; al
 dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
 dialog input { display: block; width: 260px; margin: 8px 0; padding: 10px; font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .error { color: var(--bad); min-height: 1.4em; }
+
+.wide { width: 100%; } .primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.seg button { font-weight: 600; } .seg button:disabled, #clear:disabled { opacity: .45; }
+.toggles label { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.toggles input { width: 20px; height: 20px; }
+.joy.off { opacity: .35; }
+#toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; pointer-events: none; text-align: center; max-width: 90%; }
+.legend { margin: 6px 2px 0; }
