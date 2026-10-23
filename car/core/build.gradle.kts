@@ -9,6 +9,7 @@ kotlin {
 dependencies {
     implementation(libs.coroutines.core)
     testImplementation(libs.junit.jupiter)
+    compileOnly(libs.onnxruntime.jvm)
     testImplementation(libs.onnxruntime.jvm)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
