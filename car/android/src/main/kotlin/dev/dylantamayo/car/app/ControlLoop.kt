@@ -19,6 +19,7 @@ import dev.dylantamayo.car.core.PhoneController
 import dev.dylantamayo.car.core.Policy
 import dev.dylantamayo.car.core.Proposal
 import dev.dylantamayo.car.core.Source
+import dev.dylantamayo.car.core.Telemetry
 import dev.dylantamayo.car.core.CarTransport
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
@@ -37,8 +38,18 @@ class ControlLoop(
     private val runner: ArRunner,
     private val transport: CarTransport,
     private val maxManualThrottle: Double = 0.6,
+    private val log: StepLog? = null,
 ) : Thread("control") {
-    private val controller = PhoneController(bundle, policy)
+    private var lastAction = floatArrayOf(0f, 0f)
+    private var stepStart = false
+    private var stepPin: List<Double>? = null
+    private var inferMs = 0.0
+    private val controller = PhoneController(bundle, policy?.let { p ->
+        Policy { o ->
+            val t = nowS()
+            p.run(o).also { lastAction = it.copyOf(); inferMs = (nowS() - t) * 1000 }
+        }
+    })
     private val arbiter = ModeArbiter()
     private val mapper = GamepadMapper()
     val link = LinkStats()
@@ -141,6 +152,7 @@ class ControlLoop(
             val b = snap.buckets
             val image = DepthImage(b.ranges, b.fresh, bundle.depth.fovRad, snap.stampNs / 1e9, snap.pose)
             val pin = goals.firstOrNull()
+            stepStart = start; stepPin = pin?.toList()
             obs = controller.observe(tel, image, p, pin, now, dt, start)
             started = true
         } else if (!tracking) {
@@ -188,6 +200,9 @@ class ControlLoop(
             }
         }
         transport.write(frame)
+        if (log != null && obs != null && p != null && snap != null && tel != null) {
+            log.add(logRow(now, dt, tel, snap, p, obs, mode, frame, loopStart))
+        }
 
         val age = if (link.lastTelemetryAt > Double.NEGATIVE_INFINITY) now - link.lastTelemetryAt else -1.0
         state.set(ControlState(
@@ -195,6 +210,28 @@ class ControlLoop(
             steer, thr, controller.didLast, proposal, goals.toList(), assist,
             link.badCrc, age, tel?.speedMps ?: 0.0, (nowS() - loopStart) * 1000,
         ))
+    }
+
+    private fun pose(p: ArPose) = listOf(p.tx, p.ty, p.tz, p.qx, p.qy, p.qz, p.qw, p.tracking)
+
+    private fun logRow(
+        now: Double, dt: Double, tel: Telemetry, snap: DepthSnapshot, p: ArPose, obs: FloatArray,
+        mode: Mode, frame: String, loopStart: Double,
+    ): Map<String, Any?> {
+        val b = snap.buckets
+        val auto = mode == Mode.AUTO
+        return linkedMapOf(
+            "start" to stepStart, "now" to now, "dt" to dt,
+            "telemetry" to listOf(tel.seq, tel.speedMps, tel.steerDeg, tel.usFrontM, tel.usLeftM, tel.usRightM, tel.usBackM, tel.flags),
+            "ranges" to b.ranges, "fresh" to b.fresh.toList(), "fov" to bundle.depth.fovRad, "stamp" to snap.stampNs / 1e9,
+            "image_pose" to pose(snap.pose), "pose" to pose(p),
+            "pin" to stepPin,
+            "obs" to obs, "action" to if (auto) lastAction else null,
+            "did" to controller.didLast, "frame" to frame.trim(),
+            "mode" to mode.name, "source" to arbiter.source.name, "steer" to controller.lastSteer, "throttle" to controller.lastThrottle,
+            "fresh_n" to b.fresh.count { it }, "depth_age_ms" to (now - snap.stampNs / 1e9) * 1000,
+            "step_ms" to (nowS() - loopStart) * 1000, "infer_ms" to if (auto) inferMs else 0.0,
+        )
     }
 
     companion object {

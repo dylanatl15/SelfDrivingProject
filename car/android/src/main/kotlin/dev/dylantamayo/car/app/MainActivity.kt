@@ -89,9 +89,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private var stepLog: StepLog? = null
+
     private fun startControl(prefs: android.content.SharedPreferences) {
         if (intent.hasExtra("transport")) prefs.edit().putString("transport", intent.getStringExtra("transport")).apply()
-        val bundle = ModelBundle.parse(assets.open("models/waypoint_s2_patience.json").bufferedReader().readText())
+        val bundleText = assets.open("models/waypoint_s2_patience.json").bufferedReader().readText()
+        val bundle = ModelBundle.parse(bundleText)
+        stepLog = StepLog(java.io.File(filesDir, "logs"), mapOf(
+            "bundle" to dev.dylantamayo.car.core.Json.parse(bundleText), "model" to "waypoint_s2_patience",
+            "app" to "car", "started" to System.currentTimeMillis(),
+        ))
         val policy = OnnxPolicy(assets.open("models/waypoint_s2_patience.onnx").readBytes())
         val t: CarTransport = if (prefs.getString("transport", "usb") == "sim") {
             SimEsp32Transport().also { sim ->
@@ -107,7 +114,7 @@ class MainActivity : Activity() {
             }
         } else UsbSerialTransport(this)
         transport = t
-        val c = ControlLoop(bundle, policy, runner!!, t).also { it.start() }
+        val c = ControlLoop(bundle, policy, runner!!, t, log = stepLog).also { it.start() }
         control = c
         net = PhoneNet(this, c, runner!!, bundle.depth.mountForward, "waypoint_s2_patience").also { it.start() }
     }
@@ -168,7 +175,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        control?.running = false; net?.stop(); transport?.close(); runner?.close(); super.onDestroy()
+        control?.running = false; net?.stop(); stepLog?.close(); transport?.close(); runner?.close(); super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
