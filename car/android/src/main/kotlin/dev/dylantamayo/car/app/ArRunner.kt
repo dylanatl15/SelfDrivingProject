@@ -79,24 +79,26 @@ class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.
     private fun nv12(img: android.media.Image): ByteArray {
         val w = img.width; val h = img.height
         val out = ByteArray(w * h * 3 / 2)
-        val y = img.planes[0]
-        for (r in 0 until h) { y.buffer.position(r * y.rowStride); y.buffer.get(out, r * w, w) }
+        // Plane.getBuffer() may hand back a fresh buffer on every call, so take each one once.
+        val y = img.planes[0]; val yb = y.buffer
+        for (r in 0 until h) { yb.position(r * y.rowStride); yb.get(out, r * w, w) }
         val u = img.planes[1]; val v = img.planes[2]
+        val ub = u.buffer; val vb = v.buffer
         var o = w * h
         if (u.pixelStride == 2 && v.pixelStride == 2) {
             // The usual layout: the U plane is already U V U V ..., so a row is one bulk copy.
             for (r in 0 until h / 2) {
                 val start = r * u.rowStride
-                u.buffer.position(start)
-                u.buffer.get(out, o, minOf(w, u.buffer.limit() - start))
+                ub.position(start)
+                ub.get(out, o, minOf(w, ub.limit() - start))
                 o += w
             }
             return out
         }
         for (r in 0 until h / 2) {
             for (c in 0 until w / 2) {
-                out[o++] = u.buffer.get(r * u.rowStride + c * u.pixelStride)
-                out[o++] = v.buffer.get(r * v.rowStride + c * v.pixelStride)
+                out[o++] = ub.get(r * u.rowStride + c * u.pixelStride)
+                out[o++] = vb.get(r * v.rowStride + c * v.pixelStride)
             }
         }
         return out
