@@ -17,6 +17,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.Button
+import dev.dylantamayo.car.core.Request
 import dev.dylantamayo.car.core.CarTransport
 import dev.dylantamayo.car.core.CoreInfo
 import dev.dylantamayo.car.core.ModelBundle
@@ -31,6 +32,7 @@ class MainActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
     private var lastLog = 0L
     private var control: ControlLoop? = null
+    private var net: PhoneNet? = null
     private var transport: CarTransport? = null
     private var simThread: Thread? = null
     private var rawInput = ""
@@ -75,6 +77,8 @@ class MainActivity : Activity() {
                         "beat" -> q.add(Request.WebHeartbeat)
                         "clear" -> q.add(Request.ClearGoals)
                         "goal" -> q.add(Request.Goal(i.getFloatExtra("x", 3f).toDouble(), i.getFloatExtra("y", 0f).toDouble()))
+                        "hub" -> net?.configureHub(i.getStringExtra("url") ?: "", i.getStringExtra("token") ?: "")
+                        "adduser" -> net?.addUser(i.getStringExtra("name") ?: return, i.getStringExtra("pass") ?: return)
                         "drive" -> q.add(Request.Drive(i.getFloatExtra("steer", 0f).toDouble(), i.getFloatExtra("thr", 0f).toDouble()))
                     }
                 }
@@ -103,7 +107,9 @@ class MainActivity : Activity() {
             }
         } else UsbSerialTransport(this)
         transport = t
-        control = ControlLoop(bundle, policy, runner!!, t).also { it.start() }
+        val c = ControlLoop(bundle, policy, runner!!, t).also { it.start() }
+        control = c
+        net = PhoneNet(this, c, runner!!, bundle.depth.mountForward, "waypoint_s2_patience").also { it.start() }
     }
 
     private fun padNow(): Boolean = InputDevice.getDeviceIds().any {
@@ -162,7 +168,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        control?.running = false; transport?.close(); runner?.close(); super.onDestroy()
+        control?.running = false; net?.stop(); transport?.close(); runner?.close(); super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
@@ -199,6 +205,7 @@ class MainActivity : Activity() {
                 c.proposal?.let { sb.append("\nmodel proposes steer %.2f thr %.2f -> shield %.2f/%.2f".format(it.steer, it.throttle, it.shielded.steer, it.shielded.throttle)) }
                 sb.append("\ngoals ${c.goals.size}  $rawInput")
             }
+            net?.let { n -> sb.append("\n").append(n.banner).append(if (n.remoteUp) "  [hub up]" else "") }
             sb.append("\n").append(st.msg)
             hud.text = sb
             ui.postDelayed(this, 100)

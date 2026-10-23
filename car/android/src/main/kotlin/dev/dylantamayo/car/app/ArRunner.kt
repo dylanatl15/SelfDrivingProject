@@ -59,6 +59,49 @@ class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.
     val status = AtomicReference(ArStatus("-", "-", 0, 0, "?", "starting"))
     @Volatile var latestPose: ArPose? = null
 
+    /** A pose and the (epoch µs) moment its camera frame was captured, so a tap can be matched to the frame it was made on. */
+    class PoseAt(val us: Long, val pose: ArPose)
+    val poseHistory = java.util.concurrent.ConcurrentLinkedDeque<PoseAt>()
+    /** Intrinsics of the CPU camera image (the video the browser sees). */
+    @Volatile var cameraView: dev.dylantamayo.car.core.CameraView? = null
+    /** Receives each camera image as NV12 with its capture time (epoch µs). Called on the GL thread: hand off quickly. */
+    @Volatile var frameSink: ((ByteArray, Int, Int, Long) -> Unit)? = null
+    @Volatile var videoEvery = 2
+
+    private fun epochUs(stampNs: Long) = System.currentTimeMillis() * 1000L - (SystemClock.elapsedRealtimeNanos() - stampNs) / 1000L
+
+    fun poseAt(us: Long): ArPose? {
+        var best: PoseAt? = null
+        for (p in poseHistory) if (best == null || Math.abs(p.us - us) < Math.abs(best.us - us)) best = p
+        return best?.pose ?: latestPose
+    }
+
+    private fun nv12(img: android.media.Image): ByteArray {
+        val w = img.width; val h = img.height
+        val out = ByteArray(w * h * 3 / 2)
+        val y = img.planes[0]
+        for (r in 0 until h) { y.buffer.position(r * y.rowStride); y.buffer.get(out, r * w, w) }
+        val u = img.planes[1]; val v = img.planes[2]
+        var o = w * h
+        if (u.pixelStride == 2 && v.pixelStride == 2) {
+            // The usual layout: the U plane is already U V U V ..., so a row is one bulk copy.
+            for (r in 0 until h / 2) {
+                val start = r * u.rowStride
+                u.buffer.position(start)
+                u.buffer.get(out, o, minOf(w, u.buffer.limit() - start))
+                o += w
+            }
+            return out
+        }
+        for (r in 0 until h / 2) {
+            for (c in 0 until w / 2) {
+                out[o++] = u.buffer.get(r * u.rowStride + c * u.pixelStride)
+                out[o++] = v.buffer.get(r * v.rowStride + c * v.pixelStride)
+            }
+        }
+        return out
+    }
+
     private fun say(msg: String) {
         val s = status.get()
         status.set(ArStatus(s.tracking, s.pauseReason, frames, depthFrames, cpuSize, msg))
@@ -135,6 +178,21 @@ class ArRunner(private val context: Context, camHeight: Double) : GLSurfaceView.
         val pose = ArPose(p.tx().toDouble(), p.ty().toDouble(), p.tz().toDouble(), q[0].toDouble(), q[1].toDouble(), q[2].toDouble(), q[3].toDouble())
         latestPose = pose
         val stamp = frame.timestamp
+        val us = epochUs(stamp)
+        poseHistory.addLast(PoseAt(us, pose))
+        while (poseHistory.size > 90) poseHistory.pollFirst()
+        cam.imageIntrinsics.let { k ->
+            cameraView = dev.dylantamayo.car.core.CameraView(
+                k.focalLength[0].toDouble(), k.focalLength[1].toDouble(), k.principalPoint[0].toDouble(), k.principalPoint[1].toDouble(),
+                k.imageDimensions[0], k.imageDimensions[1],
+            )
+        }
+        val sink = frameSink
+        if (sink != null && frames % videoEvery == 0) {
+            try {
+                frame.acquireCameraImage().use { img -> sink(nv12(img), img.width, img.height, us) }
+            } catch (e: NotYetAvailableException) { } catch (e: Exception) { say("camera image: $e") }
+        }
         if (offsets.size < 100) {
             offsets.add((SystemClock.elapsedRealtimeNanos() - stamp) / 1e6)
             if (offsets.size == 100) {

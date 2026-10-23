@@ -4,6 +4,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import dev.dylantamayo.car.core.ArPose
+import dev.dylantamayo.car.core.ControlState
+import dev.dylantamayo.car.core.Request
 import dev.dylantamayo.car.core.Conditions
 import dev.dylantamayo.car.core.DepthImage
 import dev.dylantamayo.car.core.GamepadMapper
@@ -24,27 +26,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
-
-/** Things other threads ask of the control thread. Handled at the top of the next step. */
-sealed class Request {
-    object Stop : Request()
-    object WebManual : Request()
-    object WebAuto : Request()
-    class Drive(val steer: Double, val throttle: Double) : Request()
-    class Goal(val x: Double, val y: Double) : Request()
-    object ClearGoals : Request()
-    class Assist(val on: Boolean) : Request()
-    object WebHeartbeat : Request()
-}
-
-/** One immutable snapshot for the HUD and the network. */
-class ControlState(
-    val t: Double, val mode: Mode, val source: Source, val reason: String,
-    val tracking: Boolean, val espUp: Boolean, val padConnected: Boolean,
-    val steer: Double, val throttle: Double, val did: Int,
-    val proposal: Proposal?, val goals: List<DoubleArray>, val assist: Boolean,
-    val badCrc: Int, val telemetryAge: Double, val speed: Double, val loopMs: Double,
-)
 
 /**
  * The 30 Hz control thread: the only writer of `$C` (docs/phone-app-plan.md 7.1, 7.6).
