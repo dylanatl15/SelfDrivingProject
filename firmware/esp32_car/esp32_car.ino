@@ -22,8 +22,8 @@ const float MAX_STEER_DEG = 28.0f;   // MUST equal max_steer_deg in the phone ap
 const int ESC_NEUTRAL_US = 1500;
 const int ESC_FWD_US     = 2000;     // full forward
 const int ESC_REV_US     = 1000;     // full reverse
-// Fraction of the ESC range the car may use. Start low; raise it once it drives well.
-const float THROTTLE_LIMIT = 0.30f;
+// Scales every throttle command (1.0 = full range). 0.05 = 5%: slow and controlled for first tests.
+const float THROTTLE_LIMIT = 0.05f;
 const float STEER_SLEW_DEG_S = 200.0f; // limits servo speed, which softens its current spike (0 = off)
 // Pulse offset from neutral at which the motor actually starts to turn (the ESC's dead band).
 // Any non-zero throttle jumps past it. Raise if small commands still do nothing, lower if the car lurches.
@@ -70,10 +70,10 @@ static int steerToUs(float deg) {
 static int throttleToUs(float t) {
   if (t > 1) t = 1;
   if (t < -1) t = -1;
-  if (fabsf(t) < 0.02f) return ESC_NEUTRAL_US;
-  float span = (t > 0 ? ESC_FWD_US - ESC_NEUTRAL_US : ESC_NEUTRAL_US - ESC_REV_US) * THROTTLE_LIMIT;
-  float off = ESC_START_US + fabsf(t) * (span - ESC_START_US);   // start..limit
-  if (off < ESC_START_US) off = ESC_START_US;
+  t *= THROTTLE_LIMIT;                                     // 5% of the command
+  if (fabsf(t) < 0.0005f) return ESC_NEUTRAL_US;
+  float full = (t > 0 ? ESC_FWD_US - ESC_NEUTRAL_US : ESC_NEUTRAL_US - ESC_REV_US);
+  float off = ESC_START_US + fabsf(t) * (full - ESC_START_US);   // dead band .. full range
   return ESC_NEUTRAL_US + (int)(t > 0 ? off : -off);
 }
 
