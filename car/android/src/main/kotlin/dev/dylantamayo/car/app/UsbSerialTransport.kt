@@ -29,6 +29,7 @@ class UsbSerialTransport(private val context: Context) : CarTransport {
     @Volatile private var rxBytes = 0L
     @Volatile private var txBytes = 0L
     private var lastStat = 0L
+    private var lastRetry = 0L
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -84,7 +85,12 @@ class UsbSerialTransport(private val context: Context) : CarTransport {
     }
 
     override fun write(line: String) {
-        val p = port ?: return
+        val p = port ?: run {
+            // A read/write error closes the port without a detach event, so nothing else would reopen it.
+            val now = System.currentTimeMillis()
+            if (now - lastRetry > 1000) { lastRetry = now; connect() }
+            return
+        }
         try {
             val b = line.toByteArray(Charsets.US_ASCII)
             p.write(b, 20); txBytes += b.size
