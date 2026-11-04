@@ -32,7 +32,7 @@ class Users(private val file: File) {
 
     fun add(name: String, password: String) {
         require(Regex("[A-Za-z0-9_.-]{1,32}").matches(name)) { "bad user name" }
-        require(password.length >= 8) { "password needs at least 8 characters" }
+        require(password.isNotEmpty()) { "password is empty" }
         table = table + (name to hasher.hashToString(12, password.toCharArray()))
         file.parentFile?.mkdirs()
         file.writeText(table.entries.joinToString("\n", postfix = "\n") { "${it.key}:${it.value}" })

@@ -87,7 +87,9 @@ class MainActivity : Activity() {
                         "clear" -> q.add(Request.ClearGoals)
                         "goal" -> q.add(Request.Goal(i.getFloatExtra("x", 3f).toDouble(), i.getFloatExtra("y", 0f).toDouble()))
                         "hub" -> net?.configureHub(i.getStringExtra("url") ?: "", i.getStringExtra("token") ?: "")
-                        "adduser" -> net?.addUser(i.getStringExtra("name") ?: return, i.getStringExtra("pass") ?: return)
+                        "adduser" -> try {
+                            net?.addUser(i.getStringExtra("name") ?: return, i.getStringExtra("pass") ?: return)
+                        } catch (e: IllegalArgumentException) { Log.e("CarApp", "adduser: ${e.message}") }
                         "drive" -> q.add(Request.Drive(i.getFloatExtra("steer", 0f).toDouble(), i.getFloatExtra("thr", 0f).toDouble()))
                     }
                 }

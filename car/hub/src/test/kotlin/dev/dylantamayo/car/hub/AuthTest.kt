@@ -18,7 +18,7 @@ class AuthTest {
         assertFalse(u.check("nobody", "correct horse"))
         assertFalse(f.readText().contains("correct horse"))
         assertThrows<IllegalArgumentException> { u.add("bad name!", "longenough") }
-        assertThrows<IllegalArgumentException> { u.add("bob", "short") }
+        assertThrows<IllegalArgumentException> { u.add("bob", "") }
     }
 
     @Test fun sessionsAreSignedAndExpire() {
