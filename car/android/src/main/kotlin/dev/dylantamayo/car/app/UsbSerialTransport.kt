@@ -26,6 +26,9 @@ class UsbSerialTransport(private val context: Context) : CarTransport {
     private var listener: ((String) -> Unit)? = null
     private val assembler = LineAssembler()
     @Volatile override var connected = false; private set
+    @Volatile private var rxBytes = 0L
+    @Volatile private var txBytes = 0L
+    private var lastStat = 0L
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -70,7 +73,10 @@ class UsbSerialTransport(private val context: Context) : CarTransport {
         } catch (e: Exception) { Log.e(TAG, "open failed", e); return }
         port = p
         io = SerialInputOutputManager(p, object : SerialInputOutputManager.Listener {
-            override fun onNewData(data: ByteArray) = assembler.feed(data, data.size) { listener?.invoke(it) }
+            override fun onNewData(data: ByteArray) {
+                rxBytes += data.size
+                assembler.feed(data, data.size) { listener?.invoke(it) }
+            }
             override fun onRunError(e: Exception) { Log.w(TAG, "serial error", e); closePort() }
         }).also { it.start() }
         connected = true
@@ -79,7 +85,12 @@ class UsbSerialTransport(private val context: Context) : CarTransport {
 
     override fun write(line: String) {
         val p = port ?: return
-        try { p.write(line.toByteArray(Charsets.US_ASCII), 20) } catch (e: Exception) { Log.w(TAG, "write failed", e); closePort() }
+        try {
+            val b = line.toByteArray(Charsets.US_ASCII)
+            p.write(b, 20); txBytes += b.size
+            val now = System.currentTimeMillis()
+            if (now - lastStat > 2000) { lastStat = now; Log.i(TAG, "tx=$txBytes rx=$rxBytes last='${line.trim()}'") }
+        } catch (e: Exception) { Log.w(TAG, "write failed", e); closePort() }
     }
 
     private fun closePort() {
