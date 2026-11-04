@@ -24,6 +24,7 @@ const int ESC_FWD_US     = 2000;     // full forward
 const int ESC_REV_US     = 1000;     // full reverse
 // Fraction of the ESC range the car may use. Start low; raise it once it drives well.
 const float THROTTLE_LIMIT = 0.30f;
+const float STEER_SLEW_DEG_S = 200.0f; // limits servo speed, which softens its current spike (0 = off)
 const float RAMP_PER_S = 2.0f;       // throttle ramp after failsafe/arming, units per second
 
 const uint32_t FAILSAFE_MS = 200;    // protocol requirement
@@ -47,6 +48,7 @@ static bool rxOverflow = false;
 
 static uint16_t lastSeq = 0;
 static float steerCmd = 0, throttleCmd = 0;   // latest accepted command
+static float steerOut = 0;                    // slew-limited steering actually sent to the servo
 static float throttleOut = 0;                 // after ramp
 static uint32_t lastCmdMs = 0, lastTelMs = 0, lastLoopMs = 0, lastUsMs = 0;
 static bool haveCmd = false;
@@ -133,7 +135,14 @@ void loop() {
     if (sameSign && fabsf(target) > fabsf(throttleOut) + step) throttleOut += (target > 0 ? step : -step);
     else throttleOut = target;
   }
-  if (haveCmd) writeUs(PIN_STEER, steerToUs(steerCmd));
+  if (haveCmd) {
+    float maxStep = STEER_SLEW_DEG_S * dt;
+    float d = steerCmd - steerOut;
+    if (STEER_SLEW_DEG_S > 0 && d > maxStep) steerOut += maxStep;
+    else if (STEER_SLEW_DEG_S > 0 && d < -maxStep) steerOut -= maxStep;
+    else steerOut = steerCmd;
+    writeUs(PIN_STEER, steerToUs(steerOut));
+  }
   writeUs(PIN_ESC, throttleToUs(throttleOut));
 
   if (now - lastTelMs >= TELEMETRY_MS) {
@@ -142,7 +151,7 @@ void loop() {
     if (failsafe) flags |= 0x01;
     if (usTimeout) flags |= 0x08;
     char out[128];
-    int n = formatTelemetry(out, sizeof out, lastSeq, 0.0f, haveCmd ? steerCmd : 0.0f, us, flags);
+    int n = formatTelemetry(out, sizeof out, lastSeq, 0.0f, haveCmd ? steerOut : 0.0f, us, flags);
     if (n > 0) Serial.write((const uint8_t*)out, n);
   }
 }
