@@ -30,6 +30,11 @@ const float STEER_SLEW_DEG_S = 200.0f; // limits servo speed, which softens its 
 // Pulse offset from neutral at which the motor actually starts to turn (the ESC's dead band).
 // Any non-zero throttle jumps past it. Raise if small commands still do nothing, lower if the car lurches.
 const int ESC_START_US = 60;
+// Motor leads are swapped (forward command rolled the car back): flip the sign here instead of rewiring.
+const bool THROTTLE_INVERT = true;
+// Most car ESCs treat the first reverse push as BRAKE and only reverse after a pass through neutral.
+// Entering the reverse side, we send a short reverse blip, then neutral, then the real command. 0 = off.
+const uint32_t ESC_REV_ARM_MS = 150;
 const float RAMP_PER_S = 2.0f;       // throttle ramp after failsafe/arming, units per second
 
 const uint32_t FAILSAFE_MS = 200;    // protocol requirement
@@ -55,6 +60,7 @@ static uint16_t lastSeq = 0;
 static float steerCmd = 0, throttleCmd = 0;   // latest accepted command
 static float steerOut = 0;                    // slew-limited steering actually sent to the servo
 static float throttleOut = 0;                 // after ramp
+static uint8_t revPhase = 0; static uint32_t revT = 0; static bool revReady = false;
 static uint32_t lastCmdMs = 0, lastTelMs = 0, lastLoopMs = 0, lastUsMs = 0;
 static bool haveCmd = false;
 static float us[4] = {-1, -1, -1, -1};
@@ -150,7 +156,20 @@ void loop() {
     else steerOut = steerCmd;
     writeUs(PIN_STEER, steerToUs(steerOut));
   }
-  writeUs(PIN_ESC, throttleToUs(throttleOut));
+  float u = THROTTLE_INVERT ? -throttleOut : throttleOut;   // what the ESC sees: negative = its reverse side
+  int escUs = throttleToUs(u);
+  if (u > -0.0005f) { revPhase = 0; revReady = false; }
+  else if (!revReady && ESC_REV_ARM_MS > 0) {
+    if (revPhase == 0) { revPhase = 1; revT = now; }
+    if (revPhase == 1) {
+      escUs = ESC_NEUTRAL_US - ESC_START_US - 40;            // brake blip
+      if (now - revT >= ESC_REV_ARM_MS) { revPhase = 2; revT = now; }
+    } else {
+      escUs = ESC_NEUTRAL_US;                                // neutral gap
+      if (now - revT >= ESC_REV_ARM_MS) { revReady = true; revPhase = 0; }
+    }
+  }
+  writeUs(PIN_ESC, escUs);
 
   if (now - lastTelMs >= TELEMETRY_MS) {
     lastTelMs = now;
