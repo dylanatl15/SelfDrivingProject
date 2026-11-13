@@ -17,8 +17,8 @@ const int PIN_US_ECHO[4] = {-1, -1, -1, -1};   // ECHO must be level-shifted to 
 const int STEER_CENTER_US = 1485;
 // The servo was mounted rotated 180 degrees on 2026-11-12, which mirrors the pulse direction:
 // the pulse that used to steer fully left (1240) now steers fully right, and vice versa.
-const int STEER_LEFT_US   = 1705;    // pulse at full left lock
-const int STEER_RIGHT_US  = 1240;    // pulse at full right lock
+const int STEER_LEFT_US   = 1240;    // pulse at full left lock
+const int STEER_RIGHT_US  = 1705;    // pulse at full right lock
 const float MAX_STEER_DEG = 28.0f;   // MUST equal max_steer_deg in the phone app. Measure it.
 
 const int ESC_NEUTRAL_US = 1500;
