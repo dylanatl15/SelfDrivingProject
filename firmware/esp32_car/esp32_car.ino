@@ -10,8 +10,9 @@
 const int PIN_STEER = 18;            // steering servo signal wire  <-- CHECK
 const int PIN_ESC   = 19;            // ESC signal wire             <-- CHECK
 // HC-SR04 pins in order front, left, right, back. -1 = not fitted (sends -1.000).
-const int PIN_US_TRIG[4] = {-1, -1, -1, -1};
-const int PIN_US_ECHO[4] = {-1, -1, -1, -1};   // ECHO must be level-shifted to 3.3 V
+//                                   front left right back
+const int PIN_US_TRIG[4] = {14, 25, 26, 27};
+const int PIN_US_ECHO[4] = {32, 34, 35, 36};   // ECHO must be level-shifted to 3.3 V (34/35/36 are input-only)
 
 // Measured on this car with the old sketch (microseconds).
 const int STEER_CENTER_US = 1485;
@@ -29,11 +30,14 @@ const float STEER_SLEW_DEG_S = 200.0f; // limits servo speed, which softens its 
 // Pulse offset from neutral at which the motor actually starts to turn (the ESC's dead band).
 // Any non-zero throttle jumps past it. Raise if small commands still do nothing, lower if the car lurches.
 const int ESC_START_US = 60;
-// Motor leads are swapped (forward command rolled the car back): flip the sign here instead of rewiring.
-const bool THROTTLE_INVERT = true;
 // Most car ESCs treat the first reverse push as BRAKE and only reverse after a pass through neutral.
 // Entering the reverse side, we send a short reverse blip, then neutral, then the real command. 0 = off.
 const uint32_t ESC_REV_ARM_MS = 150;
+// Reverse side tuning (the ESC's reverse is usually weaker with a wider dead band). Neutral defaults.
+const int   ESC_START_REV_US = 60;      // dead-band pulse offset on the reverse side
+const float REV_SIDE_GAIN    = 1.0f;    // extra scale on the reverse side
+const int   KICK_US          = 0;       // extra offset for KICK_MS when starting from rest in reverse
+const uint32_t KICK_MS       = 150;
 const float RAMP_PER_S = 2.0f;       // throttle ramp after failsafe/arming, units per second
 
 const uint32_t FAILSAFE_MS = 200;    // protocol requirement
@@ -78,9 +82,11 @@ static int throttleToUs(float t) {
   if (t > 1) t = 1;
   if (t < -1) t = -1;
   t *= THROTTLE_LIMIT;                                     // 5% of the command
+  if (t < 0) t *= REV_SIDE_GAIN;
   if (fabsf(t) < 0.0005f) return ESC_NEUTRAL_US;
   float full = (t > 0 ? ESC_FWD_US - ESC_NEUTRAL_US : ESC_NEUTRAL_US - ESC_REV_US);
-  float off = ESC_START_US + fabsf(t) * (full - ESC_START_US);   // dead band .. full range
+  float start = t > 0 ? ESC_START_US : ESC_START_REV_US;
+  float off = start + fabsf(t) * (full - start);           // dead band .. full range
   return ESC_NEUTRAL_US + (int)(t > 0 ? off : -off);
 }
 
@@ -155,7 +161,7 @@ void loop() {
     else steerOut = steerCmd;
     writeUs(PIN_STEER, steerToUs(steerOut));
   }
-  float u = THROTTLE_INVERT ? -throttleOut : throttleOut;   // what the ESC sees: negative = its reverse side
+  float u = throttleOut;                                   // negative = the ESC's reverse side
   int escUs = throttleToUs(u);
   if (u > -0.0005f) { revPhase = 0; revReady = false; }
   else if (!revReady && ESC_REV_ARM_MS > 0) {
@@ -168,6 +174,12 @@ void loop() {
       if (now - revT >= ESC_REV_ARM_MS) { revReady = true; revPhase = 0; }
     }
   }
+  // Kick-start: a short stronger pulse when leaving rest on the reverse side.
+  static uint32_t kickT = 0; static bool wasMoving = false;
+  bool moving = escUs < ESC_NEUTRAL_US;
+  if (moving && !wasMoving) kickT = now;
+  wasMoving = moving;
+  if (moving && now - kickT < KICK_MS) escUs -= KICK_US;
   writeUs(PIN_ESC, escUs);
 
   if (now - lastTelMs >= TELEMETRY_MS) {
